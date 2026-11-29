@@ -188,6 +188,108 @@ createdb newsletter_test
 TEST_DATABASE_URL=postgres:///newsletter_test npm test
 ```
 
+## Visitor sources
+
+Vercel Web Analytics (already on every page) shows referrers, but on the
+Hobby plan it can only place a visit whose browser sent a `Referer` header.
+Visits with no referrer don't appear in that list, and that's most of the gap
+between "visitors" and the referrers that add up to them:
+
+- links tapped in iMessage, WhatsApp, Slack or Discord
+- email, including this site's own newsletter
+- the Instagram, TikTok and LinkedIn in-app browsers
+- the resume PDF
+- bookmarks, typed addresses and QR codes
+
+Hobby also never shows UTM parameters or custom events, so tagging links
+alone wouldn't make any of this visible there.
+
+The traffic log fills that gap. On a visitor's first page load in a tab, a
+small beacon (`src/components/traffic-beacon.js`) reports where the tab came
+from to `/api/traffic`, which stores one row in its own Neon project. A
+report you run locally then classifies every row by how confident it can be:
+
+| How we know | What it catches |
+| --- | --- |
+| Referrer | What Vercel sees, kept past its 1-month window |
+| Tagged link | `?ref=` or `utm_source` on links you control |
+| In-app browser | The app named in its user agent: Instagram, Facebook, LinkedIn, TikTok, Threads, Snapchat… |
+| Meta click id | `fbclid` on links out of Facebook and Instagram |
+| Unknown | Nothing to go on, split into *homepage* (typed, bookmarked, resume) and *deep links* (shared privately) |
+
+Expect "Unknown" to stay large. Nobody can trace an untagged link that
+someone pasted into a text. The report shows how big that share is and which
+pages it lands on.
+
+### What is stored, and what isn't
+
+One row per landing: the day, the pathname, the referrer's host, any
+`ref`/`utm_*` tag, the in-app browser's name, and whether `fbclid` was
+present. That is the whole table. There are no cookies, IPs, full user
+agents, full referrer URLs or query strings, no timestamps finer than the
+day, and no ids. Browsers that send Global Privacy Control are skipped. The
+private and token-addressed pages (`/newsletter/confirm`, `/manage`,
+`/unsubscribe`, the queen page) are never logged.
+
+The beacon never rewrites the address bar. Only production writes: previews
+and local dev answer 204 and store nothing.
+
+### Setup
+
+1. **Create a new Neon project.** Use a separate project, not the newsletter's
+   database. Each landing wakes the database for about 5 minutes, and on the
+   free plan a project that uses up its 100 CU-hours is suspended until the
+   next billing period. With its own project, a busy month can only stop the
+   traffic log, never signups or unsubscribe links. Spread-out traffic stays
+   within the free hours up to roughly 5–7k landings a month.
+2. **Add its connection string as `TRAFFIC_DATABASE_URL`** to `.env.local` and
+   to the Vercel project's **Production** environment variables.
+3. **Create the table:**
+   ```bash
+   npm run traffic:migrate
+   ```
+4. **Turn off your own visits** by opening the site once with `?notrack=1` on
+   each device you use. `?notrack=0` turns them back on.
+
+### Reading the report
+
+```bash
+npm run traffic:report
+```
+
+```bash
+TRAFFIC_DAYS=7 npm run traffic:report
+```
+
+The report prints markdown: coverage by signal, sources, where unknown
+traffic lands, top pages per source, and newsletter sends. It runs only on
+your machine. This repository is public, so a GitHub Actions summary would
+publish the numbers. For ad-hoc questions, the Neon console's SQL editor
+works on the `landings` table directly.
+
+Classification happens when the report runs (`src/lib/traffic/classify.js`),
+so fixing or adding a host rule re-labels the whole history.
+
+### Tag the links you share
+
+Newsletter emails tag their post links automatically
+(`utm_source=newsletter&utm_campaign=<kind>-<slug>`). For links you post
+yourself, add `?ref=` and the report will name the source even when the app
+sends no referrer:
+
+| Where | Link |
+| --- | --- |
+| LinkedIn profile / posts | `https://morgancollado.com/?ref=linkedin` |
+| Instagram bio | `https://morgancollado.com/poetry?ref=instagram` |
+| GitHub profile | `https://morgancollado.com/?ref=github` |
+| Resume (next export) | `https://morgancollado.com/?ref=resume` |
+| A specific post or poem | `https://morgancollado.com/poetry/<slug>?ref=<where>` |
+
+When a tagged link is re-shared somewhere that does send a referrer, such as
+Hacker News, the referrer wins. The one exception is a tagged email link that
+arrives via webmail or search, because Gmail on the web routes every click
+through `google.com`.
+
 ## Private chatbot route
 
 There's a private chatbot at `/queen-9k3m7q` (a personal gift page; not linked
