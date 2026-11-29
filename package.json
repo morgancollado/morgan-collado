@@ -14,7 +14,9 @@
     "test:poetry": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON 'src/**/*.test.mjs'",
     "test:watch": "vitest",
     "newsletter:migrate": "node scripts/newsletter-migrate.mjs",
-    "newsletter:send": "VITE_CJS_IGNORE_WARNING=true vite-node --config vitest.config.js scripts/newsletter-send.mjs"
+    "newsletter:send": "VITE_CJS_IGNORE_WARNING=true vite-node --config vitest.config.js scripts/newsletter-send.mjs",
+    "traffic:migrate": "node scripts/traffic-migrate.mjs",
+    "traffic:report": "VITE_CJS_IGNORE_WARNING=true vite-node --config vitest.config.js scripts/traffic-report.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.11.1",
