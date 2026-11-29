@@ -15,10 +15,7 @@ import { absoluteUrl } from "@/lib/site";
 export default function sitemap() {
   const now = new Date();
 
-  // Only the newsletter's public face is listed. /newsletter/confirm, /manage
-  // and /unsubscribe are token-addressed and carry `robots: noindex` of their
-  // own.
-  const routes = ["/", "/about", "/blog", "/poetry", "/newsletter"].map((path) => ({
+  const routes = ["/", "/about", "/blog", "/poetry"].map((path) => ({
     url: absoluteUrl(path),
     lastModified: now,
   }));
