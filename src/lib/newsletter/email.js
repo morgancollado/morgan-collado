@@ -58,8 +58,20 @@ function unsubscribePageUrl(token) {
   return absoluteUrl(`/newsletter/unsubscribe?token=${encodeURIComponent(token)}`);
 }
 
-export function postUrl(kind, slug) {
-  return absoluteUrl(`/${PATHS[kind]}/${slug}`);
+/**
+ * A post's address. The one in a newsletter email is `tagged`: mail clients
+ * send no referrer, so without the tag every newsletter click would look like
+ * someone typed the address in. The tag names the send, never the reader.
+ */
+export function postUrl(kind, slug, { tagged = false } = {}) {
+  const url = absoluteUrl(`/${PATHS[kind]}/${slug}`);
+  if (!tagged) return url;
+  const params = new URLSearchParams({
+    utm_source: "newsletter",
+    utm_medium: "email",
+    utm_campaign: `${kind}-${slug}`,
+  });
+  return `${url}?${params}`;
 }
 
 /** Shell shared by both emails: centred measure, paper ground, serif body. */
@@ -152,7 +164,7 @@ If this wasn't you, ignore it. Nothing happens without that click.`;
  */
 export async function sendNewPost({ recipients, kind, post, onChunk, idempotencyPrefix }) {
   const label = TOPIC_LABELS[kind];
-  const url = postUrl(kind, post.slug);
+  const url = postUrl(kind, post.slug, { tagged: true });
   const subject =
     kind === "poetry" ? `New poem: ${post.title}` : `New writing: ${post.title}`;
   const dateline = formatDate(post.date);
@@ -168,7 +180,7 @@ export async function sendNewPost({ recipients, kind, post, onChunk, idempotency
 <h1 style="margin:0 0 6px;font-size:28px;line-height:1.25;font-weight:600;color:${INK};">${escapeHtml(post.title)}</h1>
 <p style="margin:0 0 24px;color:${MUTED};font-size:14px;">${escapeHtml(dateline)}</p>
 ${blurbHtml(post)}
-<p style="margin:0;"><a href="${url}" style="color:${INK};font-weight:600;">Read it on the site →</a></p>`,
+<p style="margin:0;"><a href="${escapeHtml(url)}" style="color:${INK};font-weight:600;">Read it on the site →</a></p>`,
       footer: `<p style="margin:0 0 6px;">You're subscribed to ${escapeHtml(label.toLowerCase())}.
 <a href="${manage}" style="color:${MUTED};">Change what you get</a> or
 <a href="${unsubscribe}" style="color:${MUTED};">unsubscribe</a>.</p>`,

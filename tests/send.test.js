@@ -118,6 +118,14 @@ describe("sendNewPost", () => {
       expect(message.html).toContain(`/newsletter/unsubscribe?token=${token}`);
       expect(message.text).toContain(`Unsubscribe: http://localhost:3000/newsletter/unsubscribe?token=${token}`);
       expect(message.html).toContain("http://localhost:3000/poetry/Lioness");
+      // Tagged, because mail clients send no referrer. The tag names the send,
+      // never the reader: it is identical in every message.
+      expect(message.html).toContain(
+        "http://localhost:3000/poetry/Lioness?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=poetry-Lioness"
+      );
+      expect(message.text).toContain(
+        "http://localhost:3000/poetry/Lioness?utm_source=newsletter&utm_medium=email&utm_campaign=poetry-Lioness"
+      );
     });
 
     // The excerpt comes from a file, but it still gets escaped.
