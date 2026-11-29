@@ -5,6 +5,7 @@ import NavBar from "@/components/navbar";
 import Footer from "@/components/footer";
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import TrafficBeacon from "@/components/traffic-beacon";
 import { playfair } from "@/lib/playfair";
 import { DuotoneFilters } from "@/lib/duotone";
 import styles from "./layout.module.css";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }) {
           <Footer />
           <Analytics />
           <SpeedInsights />
+          <TrafficBeacon />
         </body>
       </ThemeProvider>
     </html>
